@@ -1,0 +1,213 @@
+{
+  "entities": {
+    "AppUserRecord": {
+      "title": "AppUserRecord",
+      "description": "User profile, persistent device fingerprint, check-in timestamp, and VIP status under v5_app_users.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "deviceLabel": { "type": "string" },
+        "vipActive": { "type": "boolean" },
+        "vipKeyId": { "type": "string" },
+        "vipTier": { "type": "string" },
+        "vipExpiresAtMs": { "type": "integer" },
+        "blocked": { "type": "boolean" },
+        "checkInCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "displayName", "deviceId", "deviceLabel", "vipActive", "vipKeyId", "vipTier", "vipExpiresAtMs", "blocked", "checkInCount", "createdAt", "updatedAt"]
+    },
+    "CloudScript": {
+      "title": "CloudScript",
+      "description": "Cloud-synced Python script under v5_app_users/{userId}/scripts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "fileName": { "type": "string" },
+        "description": { "type": "string" },
+        "code": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "fileName", "description", "code", "pinned", "createdAt", "updatedAt"]
+    },
+    "CloudVaultLog": {
+      "title": "CloudVaultLog",
+      "description": "AES-256-GCM File Lock audit record under v5_app_users/{userId}/vaultLogs.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "format": { "type": "string" },
+        "operation": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fileName", "format", "operation", "sizeBytes", "createdAt"]
+    },
+    "GlobalAppConfigRecord": {
+      "title": "GlobalAppConfigRecord",
+      "description": "Global DZ Team studio configuration stored at v5_app_config/global.",
+      "type": "object",
+      "properties": {
+        "headerTitle": { "type": "string" },
+        "headerSubtitle": { "type": "string" },
+        "maintenanceNotice": { "type": "string" },
+        "vipWelcomeNote": { "type": "string" },
+        "vipOnlyLaunch": { "type": "boolean" },
+        "supportUrl": { "type": "string" },
+        "channelUrl": { "type": "string" },
+        "vercelApiUrl": { "type": "string" },
+        "vercelCertPins": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["headerTitle", "headerSubtitle", "maintenanceNotice", "vipWelcomeNote", "vipOnlyLaunch", "supportUrl", "channelUrl", "vercelApiUrl", "vercelCertPins", "updatedAt"]
+    },
+    "VipFreePostRecord": {
+      "title": "VipFreePostRecord",
+      "description": "Free VIP post / team announcement under v5_app_posts.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "category": { "type": "string" },
+        "freeKeyCode": { "type": "string" },
+        "channelUrl": { "type": "string" },
+        "supportUrl": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "active": { "type": "boolean" },
+        "pinned": { "type": "boolean" },
+        "authorId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "category", "freeKeyCode", "channelUrl", "supportUrl", "visibility", "active", "pinned", "authorId", "createdAt", "updatedAt"]
+    },
+    "VipKeyRecord": {
+      "title": "VipKeyRecord",
+      "description": "Multi-slot VIP license key under v5_vip_keys/{keyCode}.",
+      "type": "object",
+      "properties": {
+        "keyCode": { "type": "string" },
+        "label": { "type": "string" },
+        "tier": { "type": "string", "enum": ["STANDARD", "PRO", "SOVEREIGN"] },
+        "active": { "type": "boolean" },
+        "durationHours": { "type": "integer" },
+        "maxUsers": { "type": "integer" },
+        "usedCount": { "type": "integer" },
+        "redeemedUids": { "type": "array" },
+        "usedByDeviceIds": { "type": "array" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["keyCode", "label", "tier", "active", "durationHours", "maxUsers", "usedCount", "redeemedUids", "usedByDeviceIds", "createdBy", "createdAt", "updatedAt"]
+    },
+    "BlockedDeviceRecord": {
+      "title": "BlockedDeviceRecord",
+      "description": "Device ban status keyed by persistent SHA-256 deviceId under v5_blocked_devices.",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string" },
+        "reason": { "type": "string" },
+        "source": { "type": "string" },
+        "blocked": { "type": "boolean" },
+        "blockedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceId", "reason", "source", "blocked", "blockedBy", "createdAt", "updatedAt"]
+    },
+    "TamperAlertRecord": {
+      "title": "TamperAlertRecord",
+      "description": "Device security / tamper telemetry alert under v5_tamper_alerts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "deviceLabel": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "deviceId", "deviceLabel", "reason", "details", "read", "createdAt"]
+    },
+    "AdminLockoutRecord": {
+      "title": "AdminLockoutRecord",
+      "description": "Admin panel lockout counter per device under v5_admin_lockouts.",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string" },
+        "failedAttempts": { "type": "integer" },
+        "lockedUntilMs": { "type": "integer" },
+        "locked": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceId", "failedAttempts", "lockedUntilMs", "locked", "updatedAt"]
+    },
+    "VercelVaultSecretsRecord": {
+      "title": "VercelVaultSecretsRecord",
+      "description": "Admin-only Vercel gateway binding & secret metadata under v5_vercel_vault/secrets.",
+      "type": "object",
+      "properties": {
+        "vercelApiUrl": { "type": "string" },
+        "hmacSecret": { "type": "string" },
+        "adminPassport": { "type": "string" },
+        "secretVersion": { "type": "integer" },
+        "configured": { "type": "boolean" },
+        "updatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["vercelApiUrl", "hmacSecret", "adminPassport", "secretVersion", "configured", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/v5_app_users/{userId}": {
+      "schema": { "$ref": "#/entities/AppUserRecord" },
+      "description": "Authenticated user record, device ID binding, VIP state, and check-in counter."
+    },
+    "/v5_app_users/{userId}/scripts/{scriptId}": {
+      "schema": { "$ref": "#/entities/CloudScript" },
+      "description": "Per-user cloud-synced Python scripts."
+    },
+    "/v5_app_users/{userId}/vaultLogs/{logId}": {
+      "schema": { "$ref": "#/entities/CloudVaultLog" },
+      "description": "Per-user File Lock AES-256-GCM operation logs."
+    },
+    "/v5_app_config/{configId}": {
+      "schema": { "$ref": "#/entities/GlobalAppConfigRecord" },
+      "description": "Global studio config (v5_app_config/global)."
+    },
+    "/v5_app_posts/{postId}": {
+      "schema": { "$ref": "#/entities/VipFreePostRecord" },
+      "description": "Free VIP post (v5_app_posts/vip_free) and public broadcasts."
+    },
+    "/v5_vip_keys/{keyId}": {
+      "schema": { "$ref": "#/entities/VipKeyRecord" },
+      "description": "VIP access keys managed by admins and redeemed atomically by users."
+    },
+    "/v5_blocked_devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/BlockedDeviceRecord" },
+      "description": "Persistent hardware/app-scoped device ban list."
+    },
+    "/v5_tamper_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/TamperAlertRecord" },
+      "description": "Tamper/integrity alerts submitted by clients and reviewed by admins."
+    },
+    "/v5_admin_lockouts/{deviceId}": {
+      "schema": { "$ref": "#/entities/AdminLockoutRecord" },
+      "description": "Brute-force lockout records for sensitive admin secret operations."
+    },
+    "/v5_vercel_vault/{docId}": {
+      "schema": { "$ref": "#/entities/VercelVaultSecretsRecord" },
+      "description": "Admin-only Vercel gateway secret configuration."
+    }
+  }
+}

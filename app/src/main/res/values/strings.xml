@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">DZ Team</string>
+    <string name="studio_default_title">DZ Team</string>
+    <string name="studio_default_subtitle">Python &amp; Vault Studio</string>
+    <string name="nav_terminal">Terminal</string>
+    <string name="nav_scripts">Scripts</string>
+    <string name="nav_vault">File Lock</string>
+    <string name="nav_hub">DZ Hub</string>
+    <string name="action_start">START</string>
+    <string name="action_stop">STOP</string>
+    <string name="action_restart">RESTART</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_copy_log">Copy Log</string>
+    <string name="action_import_script">Import File</string>
+    <string name="action_export_file">Export</string>
+    <string name="cd_dz_emblem">DZ Team Studio Emblem</string>
+    <string name="cd_float_console">Toggle Floating Mini Console</string>
+    <string name="cd_copy_log">Copy terminal output</string>
+    <string name="cd_clear_terminal">Clear terminal output</string>
+    <string name="cd_send_command">Send command to terminal</string>
+    <string name="cd_hero_banner">DZ Team Studio backdrop</string>
+    <string name="cd_vault_banner">DZ Team Cryptographic Vault artwork</string>
+</resources>

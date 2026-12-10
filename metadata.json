@@ -1,0 +1,6 @@
+{
+  "name": "DZ Team",
+  "description": "DZ Team Studio — Mobile Python-style script runner, ANSI terminal, AES-256-GCM file lock vault, and workspace control center.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

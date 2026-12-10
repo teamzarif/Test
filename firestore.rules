@@ -1,0 +1,406 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'zarifsikder51@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidAppUser(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() <= 160 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.deviceId is string && data.deviceId.size() >= 1 && data.deviceId.size() <= 128 &&
+             data.deviceLabel is string && data.deviceLabel.size() <= 120 &&
+             data.vipActive is bool &&
+             data.vipKeyId is string && data.vipKeyId.size() <= 64 &&
+             data.vipTier is string && data.vipTier.size() <= 24 &&
+             data.vipExpiresAtMs is int && data.vipExpiresAtMs >= 0 &&
+             data.blocked is bool &&
+             data.checkInCount is int && data.checkInCount >= 0;
+    }
+
+    function isValidCloudScript(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 80 &&
+             data.description is string && data.description.size() <= 240 &&
+             data.code is string && data.code.size() <= 100000 &&
+             data.pinned is bool;
+    }
+
+    function isValidVaultLog(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 120 &&
+             data.format is string && data.format.size() >= 1 && data.format.size() <= 32 &&
+             data.operation is string && (data.operation == 'SEALED' || data.operation == 'UNLOCKED') &&
+             data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 50000000;
+    }
+
+    function isValidAppConfig(data) {
+      return data.headerTitle is string && data.headerTitle.size() >= 1 && data.headerTitle.size() <= 40 &&
+             data.headerSubtitle is string && data.headerSubtitle.size() <= 80 &&
+             data.maintenanceNotice is string && data.maintenanceNotice.size() <= 500 &&
+             data.vipWelcomeNote is string && data.vipWelcomeNote.size() <= 300 &&
+             data.vipOnlyLaunch is bool &&
+             data.supportUrl is string && data.supportUrl.size() <= 300 &&
+             data.channelUrl is string && data.channelUrl.size() <= 300 &&
+             data.vercelApiUrl is string && data.vercelApiUrl.size() <= 300 &&
+             data.vercelCertPins is string && data.vercelCertPins.size() <= 500;
+    }
+
+    function isValidAppPost(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 2000 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.freeKeyCode is string && data.freeKeyCode.size() <= 64 &&
+             data.channelUrl is string && data.channelUrl.size() <= 300 &&
+             data.supportUrl is string && data.supportUrl.size() <= 300 &&
+             data.visibility is string && data.visibility == 'public' &&
+             data.active is bool &&
+             data.pinned is bool &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128;
+    }
+
+    function isValidVipKey(data) {
+      return data.keyCode is string && data.keyCode.size() >= 4 && data.keyCode.size() <= 64 &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+             data.tier is string && (data.tier == 'STANDARD' || data.tier == 'PRO' || data.tier == 'SOVEREIGN') &&
+             data.active is bool &&
+             data.durationHours is int && data.durationHours >= 1 && data.durationHours <= 8760 &&
+             data.maxUsers is int && data.maxUsers >= 1 && data.maxUsers <= 50 &&
+             data.usedCount is int && data.usedCount >= 0 && data.usedCount <= data.maxUsers &&
+             data.redeemedUids is list && data.redeemedUids.size() <= 50 &&
+             (data.redeemedUids.size() == 0 || data.redeemedUids[0] is string) &&
+             data.usedByDeviceIds is list && data.usedByDeviceIds.size() <= 50 &&
+             (data.usedByDeviceIds.size() == 0 || data.usedByDeviceIds[0] is string) &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128;
+    }
+
+    function isValidBlockedDevice(data) {
+      return data.deviceId is string && data.deviceId.size() >= 1 && data.deviceId.size() <= 128 &&
+             data.reason is string && data.reason.size() <= 300 &&
+             data.source is string && data.source.size() >= 1 && data.source.size() <= 40 &&
+             data.blocked is bool &&
+             data.blockedBy is string && data.blockedBy.size() >= 1 && data.blockedBy.size() <= 128;
+    }
+
+    function isValidTamperAlert(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.deviceId is string && data.deviceId.size() >= 1 && data.deviceId.size() <= 128 &&
+             data.deviceLabel is string && data.deviceLabel.size() <= 120 &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 120 &&
+             data.details is string && data.details.size() <= 1000 &&
+             data.read is bool;
+    }
+
+    function isValidAdminLockout(data) {
+      return data.deviceId is string && data.deviceId.size() >= 1 && data.deviceId.size() <= 128 &&
+             data.failedAttempts is int && data.failedAttempts >= 0 && data.failedAttempts <= 20 &&
+             data.lockedUntilMs is int && data.lockedUntilMs >= 0 &&
+             data.locked is bool;
+    }
+
+    function isValidVercelVault(data) {
+      return data.vercelApiUrl is string && data.vercelApiUrl.size() <= 300 &&
+             data.hmacSecret is string && data.hmacSecret.size() <= 128 &&
+             data.adminPassport is string && data.adminPassport.size() <= 128 &&
+             data.secretVersion is int && data.secretVersion >= 1 &&
+             data.configured is bool &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    match /v5_app_users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().blocked == false &&
+                       incoming().vipActive == false &&
+                       incoming().keys().hasAll(['userId', 'email', 'displayName', 'deviceId', 'deviceLabel', 'vipActive', 'vipKeyId', 'vipTier', 'vipExpiresAtMs', 'blocked', 'checkInCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'displayName', 'deviceId', 'deviceLabel', 'vipActive', 'vipKeyId', 'vipTier', 'vipExpiresAtMs', 'blocked', 'checkInCount', 'createdAt', 'updatedAt']) &&
+                       isValidAppUser(incoming()) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidAppUser(incoming()) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isAdmin() ||
+                         (
+                           request.auth.uid == userId &&
+                           incoming().blocked == existing().blocked &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'deviceId', 'deviceLabel', 'vipActive', 'vipKeyId', 'vipTier', 'vipExpiresAtMs', 'checkInCount', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      match /scripts/{scriptId} {
+        allow get: if isValidId(userId) && isValidId(scriptId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(scriptId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'title', 'fileName', 'description', 'code', 'pinned', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'fileName', 'description', 'code', 'pinned', 'createdAt', 'updatedAt']) &&
+                         isValidCloudScript(incoming()) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(scriptId) &&
+                         isValidCloudScript(incoming()) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'fileName', 'description', 'code', 'pinned', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(scriptId);
+      }
+
+      match /vaultLogs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(logId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'fileName', 'format', 'operation', 'sizeBytes', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'fileName', 'format', 'operation', 'sizeBytes', 'createdAt']) &&
+                         isValidVaultLog(incoming()) &&
+                         isValidTimestamp(incoming().createdAt);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(logId);
+      }
+    }
+
+    match /v5_app_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if false;
+
+      allow create: if isAdmin() &&
+                       isValidId(configId) &&
+                       incoming().keys().hasAll(['headerTitle', 'headerSubtitle', 'maintenanceNotice', 'vipWelcomeNote', 'vipOnlyLaunch', 'supportUrl', 'channelUrl', 'vercelApiUrl', 'vercelCertPins', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['headerTitle', 'headerSubtitle', 'maintenanceNotice', 'vipWelcomeNote', 'vipOnlyLaunch', 'supportUrl', 'channelUrl', 'vercelApiUrl', 'vercelCertPins', 'updatedAt']) &&
+                       isValidAppConfig(incoming()) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isAdmin() &&
+                       isValidId(configId) &&
+                       isValidAppConfig(incoming()) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['headerTitle', 'headerSubtitle', 'maintenanceNotice', 'vipWelcomeNote', 'vipOnlyLaunch', 'supportUrl', 'channelUrl', 'vercelApiUrl', 'vercelCertPins', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    match /v5_app_posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId);
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+
+      allow create: if isAdmin() &&
+                       isValidId(postId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll(['title', 'body', 'category', 'freeKeyCode', 'channelUrl', 'supportUrl', 'visibility', 'active', 'pinned', 'authorId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'body', 'category', 'freeKeyCode', 'channelUrl', 'supportUrl', 'visibility', 'active', 'pinned', 'authorId', 'createdAt', 'updatedAt']) &&
+                       isValidAppPost(incoming()) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isAdmin() &&
+                       isValidId(postId) &&
+                       isValidAppPost(incoming()) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'category', 'freeKeyCode', 'channelUrl', 'supportUrl', 'visibility', 'active', 'pinned', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(postId);
+    }
+
+    match /v5_vip_keys/{keyId} {
+      allow get: if isSignedIn() && isValidId(keyId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       isValidId(keyId) &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().keys().hasAll(['keyCode', 'label', 'tier', 'active', 'durationHours', 'maxUsers', 'usedCount', 'redeemedUids', 'usedByDeviceIds', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['keyCode', 'label', 'tier', 'active', 'durationHours', 'maxUsers', 'usedCount', 'redeemedUids', 'usedByDeviceIds', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       isValidVipKey(incoming()) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isSignedIn() &&
+                       isValidId(keyId) &&
+                       isValidVipKey(incoming()) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().keyCode == existing().keyCode &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (
+                           isAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['label', 'tier', 'active', 'durationHours', 'maxUsers', 'usedCount', 'redeemedUids', 'usedByDeviceIds', 'updatedAt'])
+                         ) ||
+                         (
+                           existing().active == true &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['usedCount', 'redeemedUids', 'usedByDeviceIds', 'updatedAt']) &&
+                           incoming().redeemedUids.hasAll(existing().redeemedUids) &&
+                           incoming().redeemedUids.size() <= existing().maxUsers &&
+                           incoming().usedCount == incoming().redeemedUids.size() &&
+                           request.auth.uid in incoming().redeemedUids &&
+                           incoming().redeemedUids.size() <= existing().redeemedUids.size() + 1 &&
+                           incoming().usedByDeviceIds.hasAll(existing().usedByDeviceIds) &&
+                           incoming().usedByDeviceIds.size() <= existing().usedByDeviceIds.size() + 1
+                         )
+                       );
+
+      allow delete: if isAdmin() && isValidId(keyId);
+    }
+
+    match /v5_blocked_devices/{deviceId} {
+      allow get: if isSignedIn() && isValidId(deviceId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       isValidId(deviceId) &&
+                       incoming().blockedBy == request.auth.uid &&
+                       incoming().keys().hasAll(['deviceId', 'reason', 'source', 'blocked', 'blockedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['deviceId', 'reason', 'source', 'blocked', 'blockedBy', 'createdAt', 'updatedAt']) &&
+                       isValidBlockedDevice(incoming()) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isAdmin() &&
+                       isValidId(deviceId) &&
+                       isValidBlockedDevice(incoming()) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().deviceId == existing().deviceId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['reason', 'source', 'blocked', 'blockedBy', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(deviceId);
+    }
+
+    match /v5_tamper_alerts/{alertId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(alertId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().read == false &&
+                       incoming().keys().hasAll(['userId', 'deviceId', 'deviceLabel', 'reason', 'details', 'read', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'deviceId', 'deviceLabel', 'reason', 'details', 'read', 'createdAt']) &&
+                       isValidTamperAlert(incoming()) &&
+                       isValidTimestamp(incoming().createdAt);
+
+      allow update: if isAdmin() &&
+                       isValidId(alertId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['read']) &&
+                       incoming().read is bool;
+
+      allow delete: if isAdmin() && isValidId(alertId);
+    }
+
+    match /v5_admin_lockouts/{deviceId} {
+      allow get: if isSignedIn() && isValidId(deviceId);
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(deviceId) &&
+                       incoming().deviceId == deviceId &&
+                       incoming().keys().hasAll(['deviceId', 'failedAttempts', 'lockedUntilMs', 'locked', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['deviceId', 'failedAttempts', 'lockedUntilMs', 'locked', 'updatedAt']) &&
+                       isValidAdminLockout(incoming()) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isSignedIn() &&
+                       isValidId(deviceId) &&
+                       incoming().deviceId == existing().deviceId &&
+                       isValidAdminLockout(incoming()) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       (
+                         isAdmin() ||
+                         (
+                           incoming().failedAttempts >= existing().failedAttempts &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['failedAttempts', 'lockedUntilMs', 'locked', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isAdmin() && isValidId(deviceId);
+    }
+
+    match /v5_vercel_vault/{docId} {
+      allow get: if isAdmin() && isValidId(docId);
+      allow list: if false;
+
+      allow create: if isAdmin() &&
+                       isValidId(docId) &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().keys().hasAll(['vercelApiUrl', 'hmacSecret', 'adminPassport', 'secretVersion', 'configured', 'updatedBy', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['vercelApiUrl', 'hmacSecret', 'adminPassport', 'secretVersion', 'configured', 'updatedBy', 'updatedAt']) &&
+                       isValidVercelVault(incoming()) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isAdmin() &&
+                       isValidId(docId) &&
+                       incoming().updatedBy == request.auth.uid &&
+                       isValidVercelVault(incoming()) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['vercelApiUrl', 'hmacSecret', 'adminPassport', 'secretVersion', 'configured', 'updatedBy', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+  }
+}
