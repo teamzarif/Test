@@ -32,7 +32,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Prepare environment, SDK licenses & debug keystore
+      - name: Prepare environment, SDK licenses & auto-generate keystores
         run: |
           chmod +x gradlew
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
@@ -47,7 +47,6 @@ jobs:
               base64 -d debug.keystore.base64 > debug.keystore
             else
               keytool -genkeypair \
-                -v \
                 -keystore debug.keystore \
                 -storepass android \
                 -alias androiddebugkey \
@@ -58,28 +57,24 @@ jobs:
                 -dname "CN=Android Debug,O=Android,C=US"
             fi
           fi
-
-      - name: Restore google-services.json from secret (optional)
-        if: ${{ secrets.GOOGLE_SERVICES_JSON != '' }}
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          if [ ! -f app/google-services.json ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          if [ ! -f my-upload-key.jks ]; then
+            keytool -genkeypair \
+              -keystore my-upload-key.jks \
+              -storepass dzteam123 \
+              -alias upload \
+              -keypass dzteam123 \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=DZ Team,O=DZ Team,C=US"
           fi
 
-      - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon
-
-      - name: Build Signed Release APK (when release secrets are configured)
-        if: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
+      - name: Build Debug & Release APKs
         env:
-          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
-          KEYSTORE_PATH="${{ github.workspace }}/my-upload-key.jks" ./gradlew :app:assembleRelease --no-daemon
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+          STORE_PASSWORD: dzteam123
+          KEY_PASSWORD: dzteam123
+        run: ./gradlew :app:assembleDebug :app:assembleRelease --no-daemon
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
@@ -90,10 +85,9 @@ jobs:
           retention-days: 30
 
       - name: Upload Release APK
-        if: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: dz-team-release-apk
           path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: ignore
+          if-no-files-found: error
           retention-days: 30
