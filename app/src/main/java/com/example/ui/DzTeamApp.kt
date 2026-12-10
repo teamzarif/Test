@@ -94,6 +94,7 @@ import com.example.ui.theme.DzAccentPreset
 import com.example.ui.theme.DzPalette
 import com.example.ui.theme.DzTeamTheme
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.auth
 
 const val ROUTE_TERMINAL = "terminal"
@@ -139,6 +140,21 @@ private val dzDestinations = listOf(
 fun DzTeamApp() {
     val context = LocalContext.current
     val appScope = rememberCoroutineScope()
+    val firebaseReady = remember(context) {
+        if (FirebaseApp.getApps(context).isNotEmpty()) {
+            true
+        } else {
+            runCatching { FirebaseApp.initializeApp(context) != null }.getOrDefault(false)
+        }
+    }
+
+    if (!firebaseReady) {
+        DzTeamTheme(accentPreset = DzAccentPreset.CYAN) {
+            FirebaseConfigMissingScreen()
+        }
+        return
+    }
+
     val currentUser by Firebase.auth.authStateFlow()
         .collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
 
@@ -167,6 +183,53 @@ fun DzTeamApp() {
                     )
                 }
             )
+        }
+    }
+}
+
+@Composable
+private fun FirebaseConfigMissingScreen() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        DzPalette.ObsidianCanvas,
+                        DzPalette.SlateElevated,
+                        DzPalette.ObsidianCanvas,
+                    )
+                )
+            )
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = DzPalette.GlassSurface,
+            border = BorderStroke(1.dp, DzPalette.ErrorRose.copy(alpha = 0.5f)),
+            modifier = Modifier.widthIn(max = 480.dp),
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = "DZ Team · Firebase Config Missing",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = DzPalette.ErrorRose,
+                )
+                Text(
+                    text = "This APK was compiled without app/google-services.json, so Firebase Auth and Firestore could not initialize.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = DzPalette.TextPrimary,
+                )
+                Text(
+                    text = "Copy app/google-services.json from AI Studio into your GitHub repository's app/ folder and rebuild, or export the APK directly from AI Studio.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = DzPalette.TextSecondary,
+                )
+            }
         }
     }
 }
