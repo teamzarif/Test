@@ -45,7 +45,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 
 @SuppressLint("DiscouragedApi")
 private fun resolveWebClientId(context: Context): String {
-    return try {
+    val fromResources = try {
         val resId = context.resources.getIdentifier(
             "default_web_client_id",
             "string",
@@ -55,6 +55,7 @@ private fun resolveWebClientId(context: Context): String {
     } catch (_: Exception) {
         ""
     }
+    return fromResources.ifBlank { FirebaseRuntimeConfig.getRuntimeWebClientId(context) }
 }
 
 fun attemptAutoSignIn(

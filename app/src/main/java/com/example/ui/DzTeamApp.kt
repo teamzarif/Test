@@ -21,7 +21,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Hub
@@ -33,6 +36,7 @@ import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -82,6 +86,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.R
 import com.example.data.local.DzScriptEntity
+import com.example.firebase.FirebaseRuntimeConfig
 import com.example.firebase.authStateFlow
 import com.example.firebase.signOutUser
 import com.example.ui.components.FloatingMiniConsoleOverlay
@@ -94,7 +99,6 @@ import com.example.ui.theme.DzAccentPreset
 import com.example.ui.theme.DzPalette
 import com.example.ui.theme.DzTeamTheme
 import com.google.firebase.Firebase
-import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.auth
 
 const val ROUTE_TERMINAL = "terminal"
@@ -140,17 +144,15 @@ private val dzDestinations = listOf(
 fun DzTeamApp() {
     val context = LocalContext.current
     val appScope = rememberCoroutineScope()
-    val firebaseReady = remember(context) {
-        if (FirebaseApp.getApps(context).isNotEmpty()) {
-            true
-        } else {
-            runCatching { FirebaseApp.initializeApp(context) != null }.getOrDefault(false)
-        }
+    var firebaseReady by remember(context) {
+        mutableStateOf(FirebaseRuntimeConfig.ensureFirebaseInitialized(context))
     }
 
     if (!firebaseReady) {
         DzTeamTheme(accentPreset = DzAccentPreset.CYAN) {
-            FirebaseConfigMissingScreen()
+            FirebaseConfigMissingScreen(
+                onConfigured = { firebaseReady = true }
+            )
         }
         return
     }
@@ -188,7 +190,39 @@ fun DzTeamApp() {
 }
 
 @Composable
-private fun FirebaseConfigMissingScreen() {
+private fun FirebaseConfigMissingScreen(
+    onConfigured: () -> Unit,
+) {
+    val context = LocalContext.current
+    var jsonText by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    fun applyConfig(rawJson: String) {
+        val result = FirebaseRuntimeConfig.importAndInitialize(context, rawJson)
+        result.onSuccess {
+            errorMessage = null
+            onConfigured()
+        }.onFailure { err ->
+            errorMessage = err.message ?: "Invalid google-services.json file."
+        }
+    }
+
+    val pickJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    ?: error("Unable to read selected file.")
+            }.onSuccess { content ->
+                jsonText = content
+                applyConfig(content)
+            }.onFailure { err ->
+                errorMessage = err.message ?: "Failed to read selected file."
+            }
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -201,6 +235,8 @@ private fun FirebaseConfigMissingScreen() {
                     )
                 )
             )
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -208,27 +244,90 @@ private fun FirebaseConfigMissingScreen() {
             shape = MaterialTheme.shapes.large,
             color = DzPalette.GlassSurface,
             border = BorderStroke(1.dp, DzPalette.ErrorRose.copy(alpha = 0.5f)),
-            modifier = Modifier.widthIn(max = 480.dp),
+            modifier = Modifier.widthIn(max = 500.dp),
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    text = "DZ Team · Firebase Config Missing",
+                    text = "DZ Team · Firebase Setup Needed",
                     style = MaterialTheme.typography.titleLarge,
                     color = DzPalette.ErrorRose,
                 )
                 Text(
-                    text = "This APK was compiled without app/google-services.json, so Firebase Auth and Firestore could not initialize.",
+                    text = "This APK was built without app/google-services.json, so Firebase Auth and Firestore were not bundled at compile time.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = DzPalette.TextPrimary,
                 )
                 Text(
-                    text = "Copy app/google-services.json from AI Studio into your GitHub repository's app/ folder and rebuild, or export the APK directly from AI Studio.",
+                    text = "To fix permanently: place app/google-services.json from AI Studio into your GitHub repository's app/ folder and rebuild (or export the APK directly from AI Studio).",
                     style = MaterialTheme.typography.bodySmall,
                     color = DzPalette.TextSecondary,
                 )
+                Text(
+                    text = "Or load google-services.json right now on this device:",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+
+                Button(
+                    onClick = { pickJsonLauncher.launch(arrayOf("application/json", "*/*")) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("import_google_services_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.UploadFile,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Import google-services.json")
+                }
+
+                OutlinedTextField(
+                    value = jsonText,
+                    onValueChange = {
+                        jsonText = it
+                        errorMessage = null
+                    },
+                    label = { Text("Or paste google-services.json") },
+                    minLines = 3,
+                    maxLines = 6,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("paste_google_services_input"),
+                )
+
+                OutlinedButton(
+                    onClick = { applyConfig(jsonText) },
+                    enabled = jsonText.isNotBlank(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("apply_google_services_button"),
+                ) {
+                    Text("Initialize Firebase")
+                }
+
+                errorMessage?.let { msg ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = DzPalette.ErrorRose.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, DzPalette.ErrorRose.copy(alpha = 0.45f)),
+                    ) {
+                        Text(
+                            text = msg,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = DzPalette.ErrorRose,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(10.dp),
+                        )
+                    }
+                }
             }
         }
     }

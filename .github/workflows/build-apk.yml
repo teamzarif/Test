@@ -69,6 +69,12 @@ jobs:
               -dname "CN=DZ Team,O=DZ Team,C=US"
           fi
 
+      - name: Check Firebase configuration
+        run: |
+          if [ ! -f app/google-services.json ]; then
+            echo "::warning::app/google-services.json is missing! Copy app/google-services.json from AI Studio into your repo's app/ folder, or import it inside the app on first launch."
+          fi
+
       - name: Build Debug & Release APKs
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
